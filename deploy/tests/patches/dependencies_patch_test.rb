@@ -29,6 +29,7 @@ class DependenciesPatchTest < Minitest::Test
     assert_includes commands, "sudo apt-get install -y unzip"
     assert commands.any? { |command| command.include?("awscli-exe-linux-$(uname -m).zip") && command.include?("sudo ./aws/install --update") }
     assert commands.any? { |command| command.include?("d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && cd \"$d\"") && command.include?("awscliv2.zip") }
+    assert_includes commands, 'c=$(readlink -e /usr/local/aws-cli/v2/current) && sudo find /usr/local/aws-cli/v2 -mindepth 1 -maxdepth 1 -type d ! -path "$c" -exec rm -rf {} +'
     assert_includes commands, "sudo apt install -y mise"
   end
 
@@ -60,6 +61,7 @@ class DependenciesPatchTest < Minitest::Test
     assert commands.any? { |command| command.include?("build-essential") }
     assert_includes commands, "mkdir -p ~/tmp"
     assert commands.any? { |command| command.include?("mise install --yes") }
+    assert_equal "cd /var/www/example.com && mise cache clear", commands.last
   end
 
   def test_current_versions_handles_failure
