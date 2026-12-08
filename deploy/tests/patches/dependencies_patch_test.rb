@@ -47,7 +47,7 @@ class DependenciesPatchTest < Minitest::Test
 
     assert_equal "4.0.10", versions.fetch("ruby")
     assert_equal "26.14.0", versions.fetch("node")
-    assert_equal "2.4.3", versions.fetch("opencode")
+    assert_equal "2.4.6", versions.fetch("opencode")
   end
 
   def test_apply
