@@ -5,6 +5,7 @@ class DependenciesPatch < BasePatch
       Instance.install_package("imagemagick", bin: "convert")
       Instance.install_package("unzip")
       Cmd.ssh("set -o pipefail && d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && cd \"$d\" && curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip -o awscliv2.zip && unzip -q awscliv2.zip && sudo ./aws/install --update")
+      Cmd.ssh("c=$(readlink -e /usr/local/aws-cli/v2/current) && sudo find /usr/local/aws-cli/v2 -mindepth 1 -maxdepth 1 -type d ! -path \"$c\" -exec rm -rf {} +")
 
       unless Instance.installed?("mise")
         Cmd.ssh("sudo apt update -y && sudo apt install -y gpg sudo wget curl")
@@ -39,6 +40,7 @@ class DependenciesPatch < BasePatch
         "export RUBY_CONFIGURE_OPTS='--with-jemalloc'",
         "mise install --yes",
       ].join(" && "), Constants.remote_root)
+      Cmd.ssh("cd #{Constants.remote_root} && mise cache clear")
     end
 
     private
