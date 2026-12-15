@@ -3,20 +3,20 @@ class DbRestorePatch < BasePatch
     def always
       Cmd.ssh("sudo apt-get install -y awscli") unless Instance.installed?("aws")
 
-      key = backup_keys.last
+      key = latest_backup_key
       path = File.join(Constants.remote_home_dir, key)
 
-      aws_cmd("s3 cp s3://#{Constants.backup_bucket}/#{key} #{path}")
+      aws_cmd("s3 cp #{Shellwords.escape("s3://#{Constants.backup_bucket}/#{key}")} #{Shellwords.escape(path)}")
 
       Instance.stop_service("job")
       Instance.stop_service("api")
 
       begin
-        Cmd.ssh("psql -v ON_ERROR_STOP=1 #{Constants.db_name} < #{path}")
+        Cmd.ssh("psql -v ON_ERROR_STOP=1 #{Shellwords.escape(Constants.db_name)} < #{Shellwords.escape(path)}")
         Cmd.ssh("sudo -u postgres psql -d #{Constants.db_name} -c \"REASSIGN OWNED BY #{Constants.deploy_user} TO #{Constants.app_user}\"")
         Instance.start_service(:postgresql)
 
-        Cmd.ssh("rm -f #{path}")
+        Cmd.ssh("rm -f #{Shellwords.escape(path)}")
       ensure
         Instance.start_service("job")
         Instance.start_service("api")
@@ -39,15 +39,24 @@ class DbRestorePatch < BasePatch
       )
     end
 
+    def latest_backup_key
+      key = backup_keys.last
+      raise "No valid #{Constants.db_name} backup found in #{Constants.backup_bucket}" if key.blank?
+
+      key
+    end
+
     def backup_keys
-      result = aws_cmd("s3 ls s3://#{Constants.backup_bucket}/")
+      pattern = /\A#{Regexp.escape(Constants.db_name)}_(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_)?(\d+)\.sql\z/
+      result = aws_cmd("s3 ls #{Shellwords.escape("s3://#{Constants.backup_bucket}/")}")
 
       result
         .split("\n")
         .map(&:split)
         .map(&:last)
-        .select { |x| x.present? && x.start_with?(Constants.db_name) }
+        .filter_map { |key| (match = pattern.match(key.to_s)) && [ match[1].to_i, key ] }
         .sort
+        .map(&:last)
     end
   end
 end
