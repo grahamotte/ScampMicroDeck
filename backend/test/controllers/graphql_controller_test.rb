@@ -76,6 +76,21 @@ class GraphqlControllerTest < ActionController::TestCase
     assert_equal({ "healthCheck" => { "frontendTime" => "b" } }, response.parsed_body["data"])
   end
 
+  def test_keeps_credentials_in_query_or_string_variables_out_of_the_log
+    output = StringIO.new
+    logger = ActiveSupport::Logger.new(output)
+    Rails.logger.broadcast_to(logger)
+    query = "mutation($email: String!, $password: String!) { createToken(email: $email, password: $password) }"
+
+    post :execute, params: { query:, variables: { email: "leak@example.com", password: "hunter2-secret" }.to_json }, as: :json
+    post :execute, params: { query: 'mutation { createToken(email: "leak@example.com", password: "hunter2-secret") }' }, as: :json
+
+    assert_includes output.string, "Parameters:"
+    refute_includes output.string, "hunter2-secret"
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
+
   def test_passes_operation_name
     post :execute, params: { query: "query A { healthCheck { frontendTime } } query B { viewer { id } }", operationName: "A" }, as: :json
 
