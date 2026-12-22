@@ -6,7 +6,7 @@ require "mocha/minitest"
 require "webmock/minitest"
 
 ENV["CRYPT_KEY"] = "test_key_123"
-ENV["JWT_SECRET"] = "test_jwt_secret"
+ENV["JWT_SECRET"] = "test_jwt_secret_with_at_least_32_bytes"
 
 module GraphqlTestHelpers
   def graphql_user
