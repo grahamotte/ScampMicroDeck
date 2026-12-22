@@ -49,7 +49,7 @@ class TokenTest < ActiveSupport::TestCase
   end
 
   test "verify returns nil for a token signed with another secret" do
-    assert_nil Token.verify(JWT.encode({ user_id: @user.id, token_version: 0, exp: 1.day.from_now.to_i }, "other"))
+    assert_nil Token.verify(JWT.encode({ user_id: @user.id, token_version: 0, exp: 1.day.from_now.to_i }, "other_jwt_secret_with_at_least_32_bytes"))
   end
 
   test "verify returns nil for an expired token" do
