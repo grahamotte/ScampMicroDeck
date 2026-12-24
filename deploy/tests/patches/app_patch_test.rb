@@ -26,6 +26,20 @@ class AppPatchTest < Minitest::Test
     assert services.any? { |path, definition| path.end_with?("job.service") && definition.include?("Description=Job Worker") }
   end
 
+  def test_always_installs_project_dependencies_before_stopping_the_app
+    commands = []
+    Cmd.stubs(:ssh).with { |command, *| commands << command; true }.returns("")
+    Cmd.stubs(:ssh_write)
+    Req.stubs(:call)
+    use_project(Class.new(BaseProject) { define_singleton_method(:install_app) { Cmd.ssh("install docx") } })
+
+    AppPatch.always
+
+    assert_equal 1, commands.count("install docx")
+    assert_operator commands.index("install docx"), :>, commands.index("cd /var/www/example.com/backend; mise exec -- bundle install")
+    assert_operator commands.index("install docx"), :<, commands.index("sudo systemctl stop api.service")
+  end
+
   def test_service_definitions
     [ AppPatch.send(:api_service), AppPatch.send(:job_service) ].each do |service|
       assert_includes service, "User=app\nGroup=app\n"

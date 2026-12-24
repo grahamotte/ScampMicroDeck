@@ -19,6 +19,7 @@ class HistoryPatch < BasePatch
       Cmd.ssh("sudo systemctl enable --now sysstat.service sysstat-collect.timer")
       Cmd.ssh("sudo systemctl restart sysstat-collect.timer") if timer_changed
       Cmd.ssh("sudo systemctl restart systemd-journald") if journald_changed
+      Cmd.ssh("sudo journalctl --flush")
       Cmd.ssh("sudo usermod -aG systemd-journal,adm #{Constants.deploy_user}")
     end
 

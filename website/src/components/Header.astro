@@ -1,0 +1,16 @@
+---
+import config from "../../../config.json";
+import { headerLinks, type Site } from "../lib/site";
+
+const site: Site = config.site;
+---
+
+<header class="mx-auto flex w-full max-w-site items-center justify-between px-6 py-5 sm:px-8">
+  <a href="/" class="brand flex items-center gap-2.5 font-display font-semibold no-underline">
+    <img src="/icon.png" alt="" width="28" height="28" class="size-7" />
+    {site.title}
+  </a>
+  <nav class="flex gap-6 text-[0.9375rem] text-ink-2">
+    {headerLinks(site, config.githubRepo).map(({ label, url }) => <a href={url} class="no-underline hover:text-ink">{label}</a>)}
+  </nav>
+</header>

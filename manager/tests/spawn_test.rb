@@ -160,14 +160,14 @@ class SpawnerTest < Minitest::Test
   end
 
   def test_rejects_a_name_that_is_not_pascal_case
-    error = assert_raises(RuntimeError) { Spawner.new("sundial", shell: @shell, credentials: @credentials, output: @output).call }
+    error = assert_raises(RuntimeError) { Spawner.new("sample", shell: @shell, credentials: @credentials, output: @output).call }
 
     assert_match(/PascalCase/, error.message)
     assert_empty @shell.commands
   end
 
   def test_rejects_an_unsafe_name
-    [ "../Bad", "Sun-dial", "Sun dial", "Sundial.com", "1Sundial", "", "A#{"b" * 63}" ].each do |name|
+    [ "../Bad", "Sam-ple", "Sam ple", "Sample.com", "1Sample", "", "A#{"b" * 63}" ].each do |name|
       assert_raises(RuntimeError) { Spawner.new(name, shell: @shell, credentials: @credentials, output: @output).call }
     end
 

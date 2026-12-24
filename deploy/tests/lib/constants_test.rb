@@ -102,6 +102,15 @@ class ConstantsTest < Minitest::Test
     assert_equal [ { domain: "example.com", region: "us-east-1", dkimPublicKey: "p=KEY" } ], Constants.resend_domains
   end
 
+  def test_unmanaged_dns_comments
+    assert_equal [], Constants.unmanaged_dns_comments
+
+    File.write(Constants.config_path, JSON.generate(domain: "example.com", unmanagedDnsComments: [ "Managed elsewhere" ]))
+    Constants.instance_variable_set(:@config, nil)
+
+    assert_equal [ "Managed elsewhere" ], Constants.unmanaged_dns_comments
+  end
+
   def test_deploy_ref
     previous = ENV.delete("DEPLOY_REF")
     assert_equal "origin/master", Constants.deploy_ref
@@ -134,5 +143,18 @@ class ConstantsTest < Minitest::Test
     Constants.local_env_path = nil
 
     assert_equal File.join(Constants.local_root, ".env.production"), Constants.local_env_path
+  end
+
+  def test_default_mise_config_paths
+    Constants.mise_config_paths = nil
+
+    assert_equal(
+      [
+        File.join(Constants.local_root, ".config", "mise", "conf.d", "project.toml"),
+        File.join(Constants.local_root, "mise.toml"),
+      ],
+      Constants.mise_config_paths,
+    )
+    assert Constants.mise_config_paths.all? { |path| File.exist?(path) }
   end
 end

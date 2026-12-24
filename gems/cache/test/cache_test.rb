@@ -251,6 +251,31 @@ class CacheTest < Minitest::Test
     assert_equal "existing_value", @cache.get("existing_key")
   end
 
+  def test_initialize_discards_truncated_cache_file
+    dir = unique_cache_dir
+    FileUtils.mkdir_p(dir)
+    truncated_path = File.join(dir, "#{Digest::SHA256.hexdigest('lost_key')[0..1]}.json")
+    File.write(truncated_path, "{\n  \"lost_key\": \"lo")
+    kept_key = (1..100).map { |i| "kept_#{i}" }.find { |key| Digest::SHA256.hexdigest(key)[0..1] != File.basename(truncated_path, ".json") }
+    File.write(File.join(dir, "#{Digest::SHA256.hexdigest(kept_key)[0..1]}.json"), JSON.pretty_generate({ kept_key => "kept_value" }))
+
+    @cache = Cache.new(dir: dir)
+
+    assert_nil @cache.get("lost_key")
+    assert_equal "kept_value", @cache.get(kept_key)
+    refute_path_exists truncated_path
+  end
+
+  def test_set_replaces_group_file_without_leaving_temp_files
+    @cache = Cache.new(dir: unique_cache_dir)
+
+    @cache.set("key", "first")
+    @cache.set("key", "second")
+
+    assert_equal [ "#{Digest::SHA256.hexdigest('key')[0..1]}.json" ], Dir.children(@cache.dir)
+    assert_equal({ "key" => "second" }, JSON.parse(File.read(File.join(@cache.dir, Dir.children(@cache.dir).first))))
+  end
+
   def test_group_key_distributes_keys_across_files
     @cache = Cache.new(dir: unique_cache_dir)
 

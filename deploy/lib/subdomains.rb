@@ -5,12 +5,14 @@ class Subdomains
         "website" => Sources::Website,
         "frontend" => Sources::Frontend,
         "backend" => Sources::Backend,
+        "port" => Sources::Port,
       }
     end
 
     def all
       @all ||= Constants.config.fetch(:subdomains).each do |subdomain|
         raise "config.json subdomain #{subdomain[:name]} has unknown source #{subdomain[:source].inspect}" unless sources.key?(subdomain[:source])
+        raise "config.json subdomain #{subdomain[:name]} has source port but no port" if subdomain[:source] == "port" && subdomain[:port].blank?
       end
     end
 

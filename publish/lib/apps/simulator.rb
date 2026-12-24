@@ -11,10 +11,36 @@ module Apps
     class << self
       def call(name)
         target, device = simulator(name)
-        derived_data_path = File.join(Apps.tmp_root, "simulate", target.fetch(:name).to_s)
+        derived_data_path = derived_data_path(target)
         stop(target, derived_data_path)
         build(target, derived_data_path)
         launch(target, device, derived_data_path)
+      end
+
+      def build(target, derived_data_path, *options)
+        FileUtils.rm_rf(product_path(target, derived_data_path))
+        Cmd.local(Shellwords.join([
+          "xcodebuild",
+          *options,
+          "-project",
+          Apps.project_path(target),
+          "-scheme",
+          target.fetch(:scheme),
+          "-configuration",
+          "Debug",
+          "-destination",
+          target.fetch(:simulatorDestination),
+          "-derivedDataPath",
+          derived_data_path,
+          "build",
+          *build_settings(target),
+        ]))
+      end
+
+      def derived_data_path(target) = File.join(Apps.tmp_root, "simulate", target.fetch(:name).to_s)
+
+      def product_path(target, derived_data_path)
+        File.join(derived_data_path, "Build", "Products", target.fetch(:simulatorProduct))
       end
 
       private
@@ -34,25 +60,6 @@ module Apps
 
         executables = File.join(product_path(target, derived_data_path), "Contents", "MacOS", "")
         Cmd.local(Shellwords.join([ "pkill", "-f", executables ])) rescue nil
-      end
-
-      def build(target, derived_data_path)
-        FileUtils.rm_rf(product_path(target, derived_data_path))
-        Cmd.local(Shellwords.join([
-          "xcodebuild",
-          "-project",
-          Apps.project_path(target),
-          "-scheme",
-          target.fetch(:scheme),
-          "-configuration",
-          "Debug",
-          "-destination",
-          target.fetch(:simulatorDestination),
-          "-derivedDataPath",
-          derived_data_path,
-          "build",
-          *build_settings(target),
-        ]))
       end
 
       def build_settings(target)
@@ -95,10 +102,6 @@ module Apps
         Cmd.local("open -b com.apple.dt.Devices")
       rescue StandardError
         Cmd.local(Shellwords.join([ "open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid ]))
-      end
-
-      def product_path(target, derived_data_path)
-        File.join(derived_data_path, "Build", "Products", target.fetch(:simulatorProduct))
       end
     end
   end

@@ -68,9 +68,12 @@ class DependenciesPatch < BasePatch
     end
 
     def tool_versions
+      Constants.mise_config_paths.map { |path| tool_versions_in(path) }.reduce(:merge)
+    end
+
+    def tool_versions_in(path)
       File
-        .join(Constants.local_root, "mise.toml")
-        .then { |x| File.readlines(x) }
+        .readlines(path)
         .drop_while { |line| line.strip != "[tools]" }
         .drop(1)
         .take_while { |line| !line.start_with?("[") }

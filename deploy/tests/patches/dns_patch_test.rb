@@ -36,6 +36,27 @@ class DnsPatchTest < Minitest::Test
     DnsPatch.apply
   end
 
+  def test_apply_leaves_unmanaged_records_alone
+    config = JSON.parse(File.read(Constants.config_path)).merge("unmanagedDnsComments" => [ "Managed elsewhere" ])
+    File.write(Constants.config_path, JSON.generate(config))
+    Constants.instance_variable_set(:@config, nil)
+    Req.expects(:call).with(has_entry(:url, "https://api.cloudflare.com/client/v4/zones"))
+      .returns(result: [ { name: "example.com", id: "zone" } ])
+    Req.expects(:call).with(has_entry(:url, "https://api.cloudflare.com/client/v4/zones/zone/dns_records"))
+      .returns(result: [
+        { id: "old", name: "app.example.com", type: "A", content: "9.9.9.9", comment: nil },
+        { id: "home", name: "home.example.com", type: "A", content: "5.6.7.8", comment: "Managed elsewhere" },
+      ])
+    Req.expects(:call).with(has_entry(:url, "https://api.digitalocean.com/v2/droplets"))
+      .returns(droplets: [ active_instance ])
+    Req.expects(:call).with(has_entries(method: :delete, url: "https://api.cloudflare.com/client/v4/zones/zone/dns_records/old"))
+    Req.expects(:call).with(has_entries(method: :delete, url: "https://api.cloudflare.com/client/v4/zones/zone/dns_records/home")).never
+    Req.expects(:call).with(has_entries(method: :post, url: "https://api.cloudflare.com/client/v4/zones/zone/dns_records"))
+      .times(4)
+
+    DnsPatch.apply
+  end
+
   private
 
   def active_instance

@@ -5,7 +5,6 @@ import {
   login,
   logout,
   parsedToken,
-  req,
   token,
 } from "@/utils/req";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -28,7 +27,6 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", { location: { origin: "https://example.com" } });
   vi.stubEnv("VITE_API_URL", "https://api.example.com");
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -75,71 +73,6 @@ describe("currentUser", () => {
     const payload = { exp: Math.floor(Date.now() / 1000) + 60 };
     localStorage.setItem("jwt", `header.${btoa(JSON.stringify(payload))}.signature`);
     expect(currentUser()).toBeNull();
-  });
-});
-
-describe("req", () => {
-  test("serializes requests and parses responses", async () => {
-    localStorage.setItem("jwt", "token");
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ item_id: 4 }), {
-        headers: { "refresh-token": "refreshed" },
-      }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(
-      req({
-        method: "post",
-        url: "/items",
-        params: { pageNumber: 2, ignored: null },
-        data: { itemName: "Example" },
-        schema: z.object({ itemId: z.number() }),
-      }),
-    ).resolves.toEqual({ itemId: 4 });
-
-    const [ url, request ] = fetchMock.mock.calls[0]!;
-    expect(url.toString()).toBe("https://api.example.com/items?page_number=2");
-    expect(request?.method).toBe("post");
-    expect(request?.body).toBe('{"item_name":"Example"}');
-    expect(new Headers(request?.headers).get("Authorization")).toBe("Bearer token");
-    expect(localStorage.getItem("jwt")).toBe("refreshed");
-  });
-
-  test("sends GET requests without a body and parses empty responses", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(""));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(req({ url: "/empty", schema: z.null() })).resolves.toBeNull();
-
-    const [ , request ] = fetchMock.mock.calls[0]!;
-    expect(request?.method).toBe("get");
-    expect(request?.body).toBeUndefined();
-    expect(new Headers(request?.headers).has("Content-Type")).toBe(false);
-  });
-
-  test("falls back to the page origin without an API URL", async () => {
-    vi.stubEnv("VITE_API_URL", "");
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(""));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await req({ url: "/empty", schema: z.null() });
-
-    expect(fetchMock.mock.calls[0]![0].toString()).toBe("https://example.com/empty");
-  });
-
-  test("throws for failed requests and logs out after unauthorized responses", async () => {
-    localStorage.setItem("jwt", "token");
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response("{}", { status: 401 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(req({ url: "/private", schema: z.any() })).rejects.toThrow(
-      "Request failed with status code 401",
-    );
-    expect(localStorage.getItem("jwt")).toBeNull();
-    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });
 

@@ -3,7 +3,9 @@
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --font-display: var(--font-sans);
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --container-site: 64rem;
   --color-page: light-dark(#f6f1e8, #191512);
   --color-sleeve: light-dark(#ece3d3, #221c17);
   --color-card: light-dark(#fcf9f3, #26201b);
@@ -63,9 +65,39 @@ kbd {
   white-space: nowrap;
 }
 
-.prose-policy p {
+.prose-policy h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.prose-policy h2 {
+  padding-top: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.prose-policy h3 {
+  padding-top: 0.5rem;
+  font-weight: 600;
+}
+
+.prose-policy p,
+.prose-policy li {
   color: var(--color-ink-2);
   line-height: 1.65;
+}
+
+.prose-policy ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.prose-policy code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
 }
 
 .prose-policy p:has(> strong:only-child) {

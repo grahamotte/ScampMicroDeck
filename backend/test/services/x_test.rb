@@ -10,7 +10,7 @@ class XTest < ActiveSupport::TestCase
       :@all,
       {
         domain: "example.com",
-        database: "scampmicrodeck",
+        database: "sample",
         subdomains: [ { name: "api", subdomains: [ "api" ], source: "backend" } ],
       },
     )

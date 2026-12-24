@@ -34,14 +34,15 @@ class DbBackupJobTest < ActiveSupport::TestCase
 
   def test_perform_uploads_verifies_and_prunes_backups
     outdated = "#{db_name}_#{61.days.ago.to_i}.sql"
-    recent = "#{db_name}_#{1.day.ago.to_i}.sql"
+    outdated_custom = "#{db_name}_job_#{61.days.ago.to_i}.dump"
+    recent = "#{db_name}_#{1.day.ago.to_i}.dump"
     job, commands = build_job do |_, command|
       if command.first == "/usr/bin/pg_dump"
         File.binwrite(command.fetch(command.index("--file") + 1), "database dump")
       end
       next [ { ContentLength: 13 }.to_json, "", success ] if command.include?("head-object")
       if command.each_cons(2).any? { |items| items == [ "s3", "ls" ] }
-        next [ "2026-01-01 1 #{outdated}\n2026-01-02 1 #{recent}", "", success ]
+        next [ "2026-01-01 1 #{outdated}\n2026-01-01 1 #{outdated_custom}\n2026-01-02 1 #{recent}", "", success ]
       end
 
       [ "", "", success ]
@@ -52,10 +53,12 @@ class DbBackupJobTest < ActiveSupport::TestCase
     dump = commands.find { |_, command| command.first == "/usr/bin/pg_dump" }.last
     upload = commands.find { |_, command| command.each_cons(2).any? { |items| items == [ "s3", "cp" ] } }.last
     key = File.basename(upload.fetch(-2))
-    assert_equal [ "--clean", "--file" ], dump.slice(1, 2)
+    assert_equal [ "--format", "custom", "--file" ], dump.slice(1, 3)
+    assert_match(/\A#{db_name}_[^_]+_\d+\.dump\z/, key)
     assert_equal [ "#{@backup_directory}/#{key}", "s3://test-bucket/#{key}" ], upload.last(2)
     assert commands.any? { |_, command| command.last(4) == [ "--bucket", "test-bucket", "--key", key ] }
     assert commands.any? { |_, command| command.last == "s3://test-bucket/#{outdated}" }
+    assert commands.any? { |_, command| command.last == "s3://test-bucket/#{outdated_custom}" }
     refute commands.any? { |_, command| command.last == "s3://test-bucket/#{recent}" }
     assert_empty Dir.children(@backup_directory)
 
@@ -129,9 +132,12 @@ class DbBackupJobTest < ActiveSupport::TestCase
     refute commands.any? { |_, command| command.each_cons(2).any? { |items| items == [ "s3", "rm" ] } }
   end
 
-  def test_dump_failure_does_not_upload
+  def test_dump_failure_does_not_upload_and_removes_the_partial_dump
     job, commands = build_job do |_, command|
-      next [ "", "pg_dump failed", failure ] if command.first == "/usr/bin/pg_dump"
+      if command.first == "/usr/bin/pg_dump"
+        File.binwrite(command.fetch(command.index("--file") + 1), "half a dump")
+        next [ "", "pg_dump failed", failure ]
+      end
 
       [ "", "", success ]
     end
@@ -140,7 +146,67 @@ class DbBackupJobTest < ActiveSupport::TestCase
 
     assert_includes error.message, "pg_dump failed"
     refute commands.any? { |_, command| command.first == "aws" }
-    assert_empty completed_dumps
+    assert_empty Dir.children(@backup_directory)
+  end
+
+  def test_empty_dump_removes_the_partial_dump
+    job, commands = build_job { [ "", "", success ] }
+
+    error = assert_raises(DbBackupJob::BackupError) { job.perform }
+
+    assert_includes error.message, "is empty"
+    refute commands.any? { |_, command| command.first == "aws" }
+    assert_empty Dir.children(@backup_directory)
+  end
+
+  def test_insufficient_free_space_fails_before_dumping
+    database_size = ActiveRecord::Base.connection.select_value("SELECT pg_database_size(current_database())").to_i
+    job, commands = build_job(free_space: database_size - 1) { [ "", "", success ] }
+
+    error = assert_raises(DbBackupJob::BackupError) { job.perform }
+
+    assert_includes error.message, "needs #{database_size} free bytes in #{@backup_directory}"
+    assert_includes error.message, "only #{database_size - 1} available"
+    assert_equal [ "df", "--output=avail", "-B1", @backup_directory ], commands.find { |_, command| command.first == "df" }.last
+    refute commands.any? { |_, command| command.first == "/usr/bin/pg_dump" }
+    refute commands.any? { |_, command| command.first == "aws" }
+    assert_empty Dir.children(@backup_directory)
+  end
+
+  def test_free_space_check_failure_does_not_dump
+    job, commands = build_job do |_, command|
+      next [ "", "df: no such file", failure ] if command.first == "df"
+
+      [ "", "", success ]
+    end
+
+    error = assert_raises(DbBackupJob::BackupError) { job.perform }
+
+    assert_includes error.message, "df: no such file"
+    refute commands.any? { |_, command| command.first == "/usr/bin/pg_dump" }
+  end
+
+  def test_retained_plain_dump_is_uploaded
+    legacy_path = File.join(@backup_directory, "#{db_name}_previous-job_#{1.day.ago.to_i}.sql")
+    File.binwrite(legacy_path, "plain dump")
+    job, commands = build_job do |_, command|
+      if command.first == "/usr/bin/pg_dump"
+        File.binwrite(command.fetch(command.index("--file") + 1), "custom dump")
+      end
+      if command.include?("head-object")
+        size = File.size(File.join(@backup_directory, command.last))
+        next [ { ContentLength: size }.to_json, "", success ]
+      end
+
+      [ "", "", success ]
+    end
+
+    job.perform
+
+    uploads = commands.select { |_, command| command.each_cons(2).any? { |items| items == [ "s3", "cp" ] } }
+    assert_equal "s3://test-bucket/#{File.basename(legacy_path)}", uploads.first.last.last
+    assert uploads.last.last.last.end_with?(".dump")
+    assert_empty Dir.children(@backup_directory)
   end
 
   def test_new_scheduled_execution_preserves_a_new_dump_during_an_outage
@@ -165,18 +231,23 @@ class DbBackupJobTest < ActiveSupport::TestCase
 
   def db_name = ActiveRecord::Base.connection_db_config.database
 
-  def build_job(&response)
+  def build_job(free_space: 1.terabyte, &response)
     commands = []
     job = DbBackupJob.new
     job.define_singleton_method(:capture) do |environment, command|
       commands << [ environment, command ]
-      response.call(environment, command)
+      result = response.call(environment, command)
+      if command.first == "df" && result.last.success?
+        next [ "      Avail\n#{free_space}\n", "", result.last ]
+      end
+
+      result
     end
     [ job, commands ]
   end
 
   def completed_dumps
-    Dir[File.join(@backup_directory, "*.sql")]
+    Dir[File.join(@backup_directory, "*.{dump,sql}")]
   end
 
   def success = Status.new(successful: true, exitstatus: 0)

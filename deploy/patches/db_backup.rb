@@ -3,10 +3,10 @@ class DbBackupPatch < BasePatch
     def always
       Cmd.ssh("sudo apt-get install -y awscli") unless Instance.installed?('aws')
 
-      key = "#{Constants.db_name}_#{Time.now.to_i}.sql"
+      key = "#{Constants.db_name}_#{Time.now.to_i}.dump"
       path = File.join(Constants.remote_home_dir, key)
 
-      Cmd.ssh("/usr/bin/pg_dump -U #{Constants.deploy_user} --clean #{Constants.db_name} > #{path}")
+      Cmd.ssh("/usr/bin/pg_dump -U #{Constants.deploy_user} --format custom #{Constants.db_name} > #{path}")
 
       Cmd.ssh(
         [

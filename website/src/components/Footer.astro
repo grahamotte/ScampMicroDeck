@@ -1,0 +1,13 @@
+---
+import config from "../../../config.json";
+import { footerLinks, type Site } from "../lib/site";
+
+const site: Site = config.site;
+---
+
+<footer class="mx-auto flex w-full max-w-site flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-8 text-sm text-ink-2 sm:px-8">
+  {site.footerNote && <span>{site.footerNote}</span>}
+  <nav class="flex flex-wrap gap-x-6 gap-y-2">
+    {footerLinks(site, config.githubRepo).map(({ label, url }) => <a href={url} class="no-underline hover:text-ink">{label}</a>)}
+  </nav>
+</footer>

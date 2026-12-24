@@ -1,9 +1,12 @@
 ---
 import config from "../../../config.json";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { pageTitle, themeColors, type Site } from "../lib/site";
 import "../styles.css";
 
-const { title } = Astro.props as { title?: string };
-const repoUrl = config.apps.marketingUrl;
+const { title, bare } = Astro.props as { title?: string; bare?: boolean };
+const site: Site = config.site;
 ---
 
 <!doctype html>
@@ -11,35 +14,36 @@ const repoUrl = config.apps.marketingUrl;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title ? `${title} · ${config.site.title}` : `${config.site.title}: ${config.apps.subtitle} for Mac`}</title>
-    <meta name="description" content={config.site.description} />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f1e8" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191512" />
-    <meta property="og:title" content={config.site.title} />
-    <meta property="og:description" content={config.site.description} />
-    <meta property="og:image" content={new URL("/og.jpg", Astro.site)} />
+    <title>{pageTitle(site, title)}</title>
+    <meta name="description" content={site.description} />
+    {themeColors(site).map(({ color, media }) => <meta name="theme-color" media={media} content={color} />)}
+    {site.appStoreId && <meta name="apple-itunes-app" content={`app-id=${site.appStoreId}`} />}
+    {
+      site.appLayout && (
+        <>
+          <meta property="og:title" content={site.title} />
+          <meta property="og:description" content={site.description} />
+          <meta property="og:image" content={new URL(site.image ?? "/icon.png", Astro.site)} />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        </>
+      )
+    }
     <link rel="icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <slot name="head" />
   </head>
   <body class="m-0 flex min-h-dvh flex-col">
-    <header class="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5 sm:px-8">
-      <a href="/" class="flex items-center gap-2.5 font-semibold no-underline">
-        <img src="/icon.png" alt="" width="28" height="28" class="size-7" />
-        {config.site.title}
-      </a>
-      <a href={repoUrl} class="text-[0.9375rem] text-ink-2 no-underline hover:text-ink">GitHub</a>
-    </header>
-    <main class="flex flex-1 flex-col">
+    {site.appLayout && <Header />}
+    <main class:list={["flex flex-1 flex-col", !site.appLayout && "items-center justify-center gap-6 p-8 text-center"]}>
       <slot />
     </main>
-    <footer class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 border-t border-line px-6 py-8 text-sm text-ink-2 sm:px-8">
-      <span>Free and open source under the MIT license.</span>
-      <nav class="flex gap-6">
-        <a href={repoUrl} class="no-underline hover:text-ink">Source</a>
-        <a href={`${repoUrl}/releases`} class="no-underline hover:text-ink">Releases</a>
-        <a href={`${repoUrl}/issues`} class="no-underline hover:text-ink">Issues</a>
-        <a href="/privacy" class="no-underline hover:text-ink">Privacy</a>
-      </nav>
-    </footer>
+    {!bare && site.appLayout && <Footer />}
+    {
+      !bare && !site.appLayout && (
+        <footer class="flex justify-center gap-6 p-8 text-sm text-neutral-400">
+          <a href="/">{site.title}</a>
+          <a href="/privacy">Privacy</a>
+        </footer>
+      )
+    }
   </body>
 </html>
