@@ -66,4 +66,53 @@ class NginxPatchTest < Minitest::Test
     assert_includes commands, "sudo systemctl stop nginx.service"
     assert_includes commands, "sudo systemctl start nginx.service"
   end
+  def test_project_directives
+    use_project(
+      Class.new(BaseProject) do
+        define_singleton_method(:nginx_packages) { [ "libnginx-mod-http-js" ] }
+        define_singleton_method(:nginx_http) { "log_format audit '$status';" }
+        define_singleton_method(:nginx_server) { |subdomain| subdomain[:name] == "api" ? "client_body_buffer_size 1m;" : "" }
+      end,
+    )
+
+    config = NginxPatch.send(:nginx_config)
+
+    assert config.start_with?("include /etc/nginx/modules-enabled/*.conf;\nworker_processes 2;\n")
+    assert_equal 1, config.scan("log_format audit '$status';").size
+    assert_operator config.index("log_format audit"), :<, config.index("server_name app.example.com;")
+    assert_equal 1, config.scan("client_body_buffer_size 1m;").size
+    api = config[config.index("server_name api.example.com;")...config.index("server_name jobs.example.com;")]
+    assert_match(/ssl_stapling_verify on;\s+client_body_buffer_size 1m;\s+location \/ \{/, api)
+  end
+
+  def test_stub_project_adds_nothing
+    config = NginxPatch.send(:nginx_config)
+
+    assert config.start_with?("worker_processes 2;\n")
+    refute_includes config, "modules-enabled"
+  end
+
+  def test_always_installs_project_packages_and_files
+    steps = []
+    use_project(
+      Class.new(BaseProject) do
+        define_singleton_method(:nginx_packages) { [ "libnginx-mod-http-js" ] }
+        define_singleton_method(:nginx_files) { { "/etc/nginx/njs/audit.js" => "export default {};" } }
+      end,
+    )
+    Cmd.stubs(:ssh).with { |*args| steps << args; true }
+      .returns("LoadState=loaded\nActiveState=active\nFreezerState=running\n")
+    Cmd.stubs(:ssh_write).with { |path, content, sudo:| steps << [ path, content, sudo ]; true }
+
+    NginxPatch.always
+
+    package = steps.index([ "sudo apt-get install -y ?", "libnginx-mod-http-js" ])
+    directory = steps.index([ "sudo mkdir -p ?", "/etc/nginx/njs" ])
+    file = steps.index([ "/etc/nginx/njs/audit.js", "export default {};", true ])
+    config = steps.index { |step| step.first == "/etc/nginx/nginx.conf" }
+    restart = steps.index([ "sudo systemctl start nginx.service" ])
+    order = [ package, directory, file, config, restart ]
+    refute_includes order, nil
+    assert_equal order.sort, order
+  end
 end

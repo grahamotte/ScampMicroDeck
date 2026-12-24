@@ -48,6 +48,17 @@ class CloudflareTest < Minitest::Test
     Cloudflare.create_dns_record(record)
   end
 
+  def test_dns_record_lookup_skips_unmanaged_comments
+    File.write(Constants.config_path, JSON.generate(domain: "example.com", unmanagedDnsComments: [ "Managed elsewhere" ]))
+    Constants.instance_variable_set(:@config, nil)
+    Req.expects(:call).with(has_entry(:url, "https://api.cloudflare.com/client/v4/zones"))
+      .returns(result: [ { name: "example.com", id: "zone" } ])
+    Req.expects(:call).with(has_entry(:url, "https://api.cloudflare.com/client/v4/zones/zone/dns_records"))
+      .returns(result: [ { id: "record" }, { id: "other", comment: "Note" }, { id: "home", comment: "Managed elsewhere" } ])
+
+    assert_equal [ "record", "other" ], Cloudflare.current_dns_records.map { |x| x[:id] }
+  end
+
   def test_account_id
     Req.expects(:call).with(has_entry(:params, { name: "example.com" }))
       .returns(result: [ { name: "example.com", id: "zone", account: { id: "account" } } ])

@@ -1,0 +1,59 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		E50000000000000000000001 = {isa = PBXFileSystemSynchronizedRootGroup; path = Driver; sourceTree = "<group>"; };
+		E50000000000000000000002 = {isa = PBXGroup; children = (E50000000000000000000001, E50000000000000000000003,); sourceTree = "<group>"; };
+		E50000000000000000000003 = {isa = PBXGroup; children = (E50000000000000000000004,); name = Products; sourceTree = "<group>"; };
+		E50000000000000000000004 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Driver.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E50000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E50000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E50000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		E5000000000000000000000C = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E50000000000000000000011;
+			buildPhases = (E50000000000000000000006, E50000000000000000000007, E50000000000000000000008,);
+			dependencies = ();
+			fileSystemSynchronizedGroups = (E50000000000000000000001,);
+			name = Driver;
+			productName = Driver;
+			productReference = E50000000000000000000004;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E5000000000000000000000E = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2630; };
+			buildConfigurationList = E50000000000000000000010;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			knownRegions = (en, Base,);
+			mainGroup = E50000000000000000000002;
+			productRefGroup = E50000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (E5000000000000000000000C,);
+		};
+		E50000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (E50000000000000000000013,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		E50000000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (E50000000000000000000015,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		E50000000000000000000013 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_VERSION = 5.0; }; name = Debug; };
+		E50000000000000000000015 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.codemoto.driver;
+				PRODUCT_NAME = Driver;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphonesimulator appletvsimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2,3";
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+	};
+	rootObject = E5000000000000000000000E;
+}

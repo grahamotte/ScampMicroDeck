@@ -2,6 +2,11 @@ class NginxPatch < BasePatch
   class << self
     def always
       Instance.install_package("nginx")
+      Project.nginx_packages.each { |package| Cmd.ssh("sudo apt-get install -y ?", package) }
+      Project.nginx_files.each do |path, content|
+        Cmd.ssh("sudo mkdir -p ?", File.dirname(path))
+        Cmd.ssh_write(path, content, sudo: true)
+      end
       Cmd.ssh_write('/etc/nginx/nginx.conf', nginx_config, sudo: true)
       Instance.restart_service("nginx")
     end
@@ -10,7 +15,7 @@ class NginxPatch < BasePatch
 
     def nginx_config
       <<~TEXT
-        worker_processes 2;
+        #{[ modules_include, "worker_processes 2;" ].select(&:present?).join("\n")}
         error_log syslog:server=unix:/dev/log,tag=nginx,nohostname warn;
 
         events {
@@ -58,9 +63,13 @@ class NginxPatch < BasePatch
             return 301 https://$host$request_uri;
           }
 
-          #{subdomain_servers}
+          #{[ Project.nginx_http, subdomain_servers ].select(&:present?).join("\n")}
         }
       TEXT
+    end
+
+    def modules_include
+      "include /etc/nginx/modules-enabled/*.conf;" if Project.nginx_packages.present?
     end
 
     def subdomain_servers
@@ -77,7 +86,7 @@ class NginxPatch < BasePatch
             ssl_stapling on;
             ssl_stapling_verify on;
 
-            #{Subdomains.source(subdomain).locations(subdomain)}
+            #{[ Project.nginx_server(subdomain), Subdomains.source(subdomain).locations(subdomain) ].select(&:present?).join("\n")}
           }
         TEXT
       end.join("\n")

@@ -25,7 +25,7 @@ class SafetyTest < Minitest::Test
     end
     actual = Dir[File.join(repo_root, "{deploy,manager,publish}/tests/**/*_test.rb")]
       .map { |path| path.delete_prefix("#{repo_root}/").delete_suffix("_test.rb") }
-      .reject { |path| path.end_with?("/tests/safety") }
+      .reject { |path| path.end_with?("/tests/safety", "deploy/tests/project") }
 
     refute_empty expected
     assert_empty expected - actual

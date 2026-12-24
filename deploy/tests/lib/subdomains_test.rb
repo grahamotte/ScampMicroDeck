@@ -46,6 +46,29 @@ class SubdomainsTest < Minitest::Test
     assert_equal "config.json subdomain app has unknown source nil", error.message
   end
 
+  def test_all_requires_a_port_for_the_port_source
+    File.write(
+      Constants.config_path,
+      JSON.generate(domain: "example.com", subdomains: [ { name: "media", subdomains: [ "media" ], source: "port" } ]),
+    )
+    Constants.instance_variable_set(:@config, nil)
+
+    error = assert_raises(RuntimeError) { Subdomains.all }
+    assert_equal "config.json subdomain media has source port but no port", error.message
+  end
+
+  def test_port_source
+    File.write(
+      Constants.config_path,
+      JSON.generate(domain: "example.com", subdomains: [ { name: "media", subdomains: [ "media" ], source: "port", port: 8096 } ]),
+    )
+    Constants.instance_variable_set(:@config, nil)
+
+    assert_equal Sources::Port, Subdomains.source(Subdomains.all.first)
+    assert_equal [ "media.example.com" ], Subdomains.domains
+    assert Subdomains.droplet?
+  end
+
   def test_url
     assert_equal "https://api.example.com", Subdomains.url("api")
     assert_equal "https://example.com", Subdomains.url("website")

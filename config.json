@@ -12,7 +12,12 @@
   "site": {
     "title": "Scamp Micro Deck",
     "description": "A native macOS music player with the tedious charm of a real vinyl record player",
-    "themeColor": "oklch(0 0 0)"
+    "themeColor": "#f6f1e8",
+    "themeColorDark": "#191512",
+    "appLayout": true,
+    "tagline": "Vinyl Record Music Player for Mac",
+    "image": "/og.jpg",
+    "footerNote": "Free and open source under the MIT license."
   },
   "subdomains": [
     {

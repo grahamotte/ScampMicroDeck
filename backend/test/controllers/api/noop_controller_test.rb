@@ -5,7 +5,7 @@ module Api
     tests NoopController
 
     def test_ping
-      get :ping
+      get "/noop/ping"
 
       assert_response :success
       assert_equal({ "message" => "pong" }, response.parsed_body)

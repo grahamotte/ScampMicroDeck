@@ -49,6 +49,8 @@ class Cache
     FileUtils.mkdir_p(@dir)
     Dir.glob(File.join(@dir, "*.json")).each do |path|
       @groups[File.basename(path)] = JSON.parse(File.read(path))
+    rescue JSON::ParserError
+      FileUtils.rm_f(path)
     end
   end
 
@@ -56,7 +58,10 @@ class Cache
     gk = group_key(key)
     @groups[gk] ||= {}
     @groups[gk][key.to_s] = value.to_s
-    File.write(group_file_path(gk), JSON.pretty_generate(@groups[gk]))
+    path = group_file_path(gk)
+    tmp_path = "#{path}.#{Process.pid}.tmp"
+    File.write(tmp_path, JSON.pretty_generate(@groups[gk]))
+    File.rename(tmp_path, path)
   end
 
   def get(key)

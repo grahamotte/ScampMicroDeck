@@ -12,7 +12,7 @@ class DbRestorePatch < BasePatch
       Instance.stop_service("api")
 
       begin
-        Cmd.ssh("psql -v ON_ERROR_STOP=1 #{Shellwords.escape(Constants.db_name)} < #{Shellwords.escape(path)}")
+        Cmd.ssh(restore_command(key, path))
         Cmd.ssh("sudo -u postgres psql -d #{Constants.db_name} -c \"REASSIGN OWNED BY #{Constants.deploy_user} TO #{Constants.app_user}\"")
         Instance.start_service(:postgresql)
 
@@ -24,6 +24,14 @@ class DbRestorePatch < BasePatch
     end
 
     private
+
+    def restore_command(key, path)
+      if key.end_with?(".dump")
+        "pg_restore --clean --if-exists --no-owner --exit-on-error -d #{Shellwords.escape(Constants.db_name)} #{Shellwords.escape(path)}"
+      else
+        "psql -v ON_ERROR_STOP=1 #{Shellwords.escape(Constants.db_name)} < #{Shellwords.escape(path)}"
+      end
+    end
 
     def aws_cmd(cmd)
       Cmd.ssh(
@@ -47,7 +55,7 @@ class DbRestorePatch < BasePatch
     end
 
     def backup_keys
-      pattern = /\A#{Regexp.escape(Constants.db_name)}_(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_)?(\d+)\.sql\z/
+      pattern = /\A#{Regexp.escape(Constants.db_name)}_(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_)?(\d+)\.(?:sql|dump)\z/
       result = aws_cmd("s3 ls #{Shellwords.escape("s3://#{Constants.backup_bucket}/")}")
 
       result

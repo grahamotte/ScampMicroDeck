@@ -26,6 +26,7 @@ class HistoryPatchTest < Minitest::Test
     assert_includes commands, "sudo systemctl enable --now sysstat.service sysstat-collect.timer"
     assert_includes commands, "sudo systemctl restart sysstat-collect.timer"
     assert_includes commands, "sudo systemctl restart systemd-journald"
+    assert_operator commands.index("sudo journalctl --flush"), :>, commands.index("sudo systemctl restart systemd-journald")
     assert_includes commands, "sudo usermod -aG systemd-journal,adm deploy"
   end
 
@@ -45,6 +46,7 @@ class HistoryPatchTest < Minitest::Test
     refute_includes commands, "sudo apt-get install -y sysstat"
     refute_includes commands, "sudo systemctl restart sysstat-collect.timer"
     refute_includes commands, "sudo systemctl restart systemd-journald"
+    assert_includes commands, "sudo journalctl --flush"
     assert_includes commands, "sudo systemctl enable --now sysstat.service sysstat-collect.timer"
   end
 

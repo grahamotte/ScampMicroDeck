@@ -14,6 +14,13 @@ require_relative "cloudflare"
 require_relative "sources/website"
 require_relative "sources/frontend"
 require_relative "sources/backend"
+require_relative "sources/port"
+File
+  .join($root_dir, "lib")
+  .then { |x| Dir.glob(File.join(x, "**/*.rb")) }
+  .reject { |x| x == __FILE__ }
+  .sort
+  .each { |x| require x }
 
 require_relative "../patches/base_patch"
 File
@@ -22,3 +29,5 @@ File
   .reject { |x| x.end_with?("base_patch.rb") }
   .sort
   .each { |x| require x }
+
+require_relative "../project"

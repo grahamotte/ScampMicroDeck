@@ -67,7 +67,7 @@ if Instance.running?
   puts ""
 
   puts "Services".magenta
-  %w[api job nginx postgresql].each do |service|
+  [ "api", "job", "nginx", "postgresql", *Project.services ].each do |service|
     status = service_status(service)
     memory = status["MemoryCurrent"].to_i / 1024 / 1024
     detail = [

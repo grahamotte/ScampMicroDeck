@@ -49,3 +49,25 @@ module ActiveSupport
     end
   end
 end
+
+module FunctionalRouteRequests
+  def process(action, method: "GET", params: nil, session: nil, body: nil, flash: nil, format: nil, xhr: false, as: nil, headers: nil)
+    if action.to_s.start_with?("/")
+      route = Rails.application.routes.recognize_path(action, method:)
+      @controller = "#{route.delete(:controller).camelize}Controller".constantize.new
+      action = route.delete(:action)
+      if params.is_a?(Hash) || params.blank?
+        params = route.merge(params || {})
+      else
+        body = params
+        params = route
+      end
+    end
+
+    @request.host = "www.example.com"
+    @request.headers.merge!(headers) if headers.present?
+    super(action, method:, params:, session:, body:, flash:, format:, xhr:, as:)
+  end
+end
+
+ActionController::TestCase.prepend(FunctionalRouteRequests)

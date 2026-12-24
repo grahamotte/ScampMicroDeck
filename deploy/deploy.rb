@@ -14,6 +14,7 @@ if Subdomains.droplet?
   SecretsPatch.call
   PostgresPatch.call
   NginxPatch.call
+  Project.patches.each(&:call)
   AppPatch.call
 end
 

@@ -3,14 +3,17 @@ module Sources
     class << self
       def droplet? = true
 
-      def locations(_subdomain)
-        proxy_location("/")
+      def locations(subdomain)
+        { "/": nil }
+          .merge(subdomain.fetch(:uploadLimits, {}))
+          .map { |path, limit| proxy_location(path, limit.present? ? "client_max_body_size #{limit};" : "") }
+          .join("\n")
       end
 
-      def proxy_location(path)
+      def proxy_location(path, directives = "")
         <<~TEXT
           location #{path} {
-            proxy_pass http://127.0.0.1:3000;
+            #{[ directives, "proxy_pass http://127.0.0.1:3000;" ].select(&:present?).join("\n  ")}
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-Host $host;

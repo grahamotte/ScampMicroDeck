@@ -9,6 +9,8 @@ class AppPatch < BasePatch
         Cmd.ssh("cd #{Constants.remote_root}/backend; mise exec -- bundle install")
       end
 
+      Project.install_app
+
       Instance.stop_service("api")
       Instance.stop_service("job")
 

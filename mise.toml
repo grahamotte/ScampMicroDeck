@@ -240,9 +240,9 @@ depends = ["tsc"]
 run = "cd frontend && pnpm test"
 
 [tasks."test:website"]
-description = "Type-check the Astro website"
+description = "Type-check the Astro website and run its tests"
 depends = ["dependencies:website"]
-run = "cd website && pnpm exec astro check"
+run = "cd website && pnpm exec astro check && pnpm test"
 
 [tasks."test:gems"]
 description = "Run unit tests for all shared Ruby gems"
@@ -365,6 +365,21 @@ alias = ["simulate"]
 depends = ["dependencies:publish"]
 usage = 'arg "<target>" help="Device to launch" choices "iphone" "phone" "ipad" "tablet" "mac" "macos" "osx" "tv" "tvos"'
 run = 'cd publish && ruby simulate.rb "$usage_target"'
+
+[tasks."simulator:start"]
+description = "Build the Apple app, boot one simulator in the background, and launch the app ready for simulator:drive, by device name such as duo, 'iPhone 18 Pro', iphone, ipad, or tv; run it again to rebuild and relaunch"
+depends = ["dependencies:publish"]
+usage = 'arg "<device>" help="Simulator name, or part of one"'
+run = 'cd publish && ruby simulator.rb start "$usage_device"'
+
+[tasks."simulator:drive"]
+description = "Run commands in order in the simulator from simulator:start, such as tree, tap|LABEL, tap|X|Y, swipe|up, fold|open, rotate|landscape-left, or snap|/tmp/app.png, exiting nonzero on the first failure; an unknown command lists them all"
+usage = 'arg "<command>" var=#true help="Simulator command"'
+run = 'eval "set -- $usage_command" && cd publish && ruby simulator.rb drive "$@"'
+
+[tasks."simulator:stop"]
+description = "Shut down the simulator from simulator:start"
+run = "cd publish && ruby simulator.rb stop"
 
 [tasks."app:debug"]
 description = "Send a DebugHooks command to the running Debug macOS app, such as snap|/tmp/app.png (snap|PATH|TITLE for another window), frame|W|H, action|selector:, key|CODE|MODS|CHARS (modifiers c/s/o/t), type|TEXT, or an app-specific command, and wait for it to finish, exiting nonzero with the app's error on failure"

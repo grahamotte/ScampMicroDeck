@@ -51,6 +51,35 @@ class DependenciesPatchTest < Minitest::Test
     assert_equal "2.6.7", versions.fetch("opencode")
   end
 
+  def test_tool_versions_include_project_tools
+    write_mise_configs(
+      project: "[tools]\nnode = \"20.0.0\"\nuv = \"0.14.0\"\n\n[tasks.\"test:project\"]\nrun = \"true\"\n",
+      root: "[settings]\nruby.compile = false\n\n[tools]\nnode = \"26.15.1\"\nruby = \"4.0.10\"\n\n[env]\nLANG = \"en_US.UTF-8\"\n",
+    )
+
+    assert_equal(
+      { "node" => "26.15.1", "uv" => "0.14.0", "ruby" => "4.0.10" },
+      DependenciesPatch.send(:tool_versions),
+    )
+  end
+
+  def test_tool_versions_with_empty_project_config
+    write_mise_configs(project: "", root: "[tools]\nruby = \"4.0.10\"\n")
+
+    assert_equal({ "ruby" => "4.0.10" }, DependenciesPatch.send(:tool_versions))
+  end
+
+  def test_needed_when_project_tool_is_missing
+    write_mise_configs(project: "[tools]\nuv = \"0.14.0\"\n", root: "[tools]\nruby = \"4.0.10\"\n")
+    ruby = { ruby: [ { version: "4.0.10", installed: true } ] }
+    Cmd.expects(:ssh).with("mise list --json").returns(JSON.generate(ruby))
+    assert DependenciesPatch.needed?
+
+    DependenciesPatch.instance_variable_set(:@current_versions, nil)
+    Cmd.expects(:ssh).with("mise list --json").returns(JSON.generate(ruby.merge(uv: [ { version: "0.14.0", installed: true } ])))
+    refute DependenciesPatch.needed?
+  end
+
   def test_apply
     commands = []
     Cmd.stubs(:ssh).with { |command, *| commands << command; true }
@@ -68,5 +97,15 @@ class DependenciesPatchTest < Minitest::Test
     Cmd.expects(:ssh).with("mise list --json").raises("failure")
 
     assert_equal({}, DependenciesPatch.send(:current_versions))
+  end
+
+  private
+
+  def write_mise_configs(project:, root:)
+    project_path = File.join(@deploy_test_dir, "project.toml")
+    root_path = File.join(@deploy_test_dir, "mise.toml")
+    File.write(project_path, project)
+    File.write(root_path, root)
+    Constants.mise_config_paths = [ project_path, root_path ]
   end
 end

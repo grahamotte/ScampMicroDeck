@@ -44,7 +44,7 @@ class Cloudflare
           params: { page: page, per_page: 100 },
           quiet: true,
         )
-        records.concat(response.fetch(:result))
+        records.concat(response.fetch(:result).reject { |x| Constants.unmanaged_dns_comments.include?(x[:comment]) })
         return records if page >= response.dig(:result_info, :total_pages).to_i
 
         page += 1
