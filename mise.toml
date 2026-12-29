@@ -68,7 +68,7 @@ description = "Delete component log files older than seven days"
 run = "find */log -type f -mtime +7 -exec rm -v {} \\;"
 
 [tasks."reset:db"]
-description = "Drop and recreate the development database, migrate it, and seed reset data"
+description = "Drop and recreate this checkout's development database, migrate it, and seed reset data"
 depends = ["dependencies:backend"]
 run = [
   "cd backend && rm -rf db/schema.rb",
@@ -110,11 +110,11 @@ depends = ["dependencies:backend"]
 run = 'cd backend && rails g migration {{arg(name="name")}}'
 
 [tasks."db:reset"]
-description = "Drop and recreate the development database with migrations and reset data"
+description = "Drop and recreate this checkout's development database with migrations and reset data"
 depends = ["reset:db"]
 
 [tasks."db:migrate"]
-description = "Apply pending development database migrations"
+description = "Apply pending migrations to this checkout's development database, creating it if missing"
 alias = ["migrate"]
 depends = ["dependencies:backend"]
 run = "cd backend && rails db:migrate"
@@ -206,9 +206,9 @@ run = "set -a && source .env.production && cd deploy && ruby query.rb"
 #
 
 [tasks."test:backend"]
-description = "Drop test databases of removed worktrees, load the schema into this checkout's test database, and run Rails backend unit tests"
+description = "Drop databases of removed worktrees, load the schema into this checkout's test database, and run Rails backend unit tests"
 depends = ["dependencies:backend"]
-run = "cd backend && rails db:test:prune && rails db:test:prepare && rails test"
+run = "cd backend && rails db:prune && rails db:test:prepare && rails test"
 
 [tasks."test:deploy"]
 description = "Run deployment tooling unit tests"

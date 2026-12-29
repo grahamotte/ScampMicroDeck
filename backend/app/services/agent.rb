@@ -7,6 +7,7 @@ class Agent
     "task" => "deny",
     "skill" => "deny",
     "external_directory" => "deny",
+    "opencode_api" => "deny",
   }.freeze
 
   class << self

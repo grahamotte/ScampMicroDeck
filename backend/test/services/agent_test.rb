@@ -67,7 +67,7 @@ class AgentTest < ActiveSupport::TestCase
         "HOME" => ENV.fetch("HOME"),
         "OPENROUTER_API_KEY" => "test-token",
         "OPENCODE_CONFIG_CONTENT" => JSON.generate(
-          permission: { bash: "deny", task: "deny", skill: "deny", external_directory: "deny" },
+          permission: { bash: "deny", task: "deny", skill: "deny", external_directory: "deny", opencode_api: "deny" },
         ),
         "TMPDIR" => dir,
         "PWD" => dir,
@@ -133,6 +133,7 @@ class AgentTest < ActiveSupport::TestCase
           "task" => "deny",
           "skill" => "deny",
           "external_directory" => "deny",
+          "opencode_api" => "deny",
           "webfetch" => "deny",
         },
       },
