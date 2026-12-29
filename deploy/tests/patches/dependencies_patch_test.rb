@@ -46,32 +46,32 @@ class DependenciesPatchTest < Minitest::Test
   def test_tool_versions
     versions = DependenciesPatch.send(:tool_versions)
 
-    assert_equal "4.0.10", versions.fetch("ruby")
+    assert_equal "4.1.0", versions.fetch("ruby")
     assert_equal "26.15.1", versions.fetch("node")
-    assert_equal "2.6.7", versions.fetch("opencode")
+    assert_equal "2.7.0", versions.fetch("opencode")
   end
 
   def test_tool_versions_include_project_tools
     write_mise_configs(
       project: "[tools]\nnode = \"20.0.0\"\nuv = \"0.14.0\"\n\n[tasks.\"test:project\"]\nrun = \"true\"\n",
-      root: "[settings]\nruby.compile = false\n\n[tools]\nnode = \"26.15.1\"\nruby = \"4.0.10\"\n\n[env]\nLANG = \"en_US.UTF-8\"\n",
+      root: "[settings]\nruby.compile = false\n\n[tools]\nnode = \"26.15.1\"\nruby = \"4.1.0\"\n\n[env]\nLANG = \"en_US.UTF-8\"\n",
     )
 
     assert_equal(
-      { "node" => "26.15.1", "uv" => "0.14.0", "ruby" => "4.0.10" },
+      { "node" => "26.15.1", "uv" => "0.14.0", "ruby" => "4.1.0" },
       DependenciesPatch.send(:tool_versions),
     )
   end
 
   def test_tool_versions_with_empty_project_config
-    write_mise_configs(project: "", root: "[tools]\nruby = \"4.0.10\"\n")
+    write_mise_configs(project: "", root: "[tools]\nruby = \"4.1.0\"\n")
 
-    assert_equal({ "ruby" => "4.0.10" }, DependenciesPatch.send(:tool_versions))
+    assert_equal({ "ruby" => "4.1.0" }, DependenciesPatch.send(:tool_versions))
   end
 
   def test_needed_when_project_tool_is_missing
-    write_mise_configs(project: "[tools]\nuv = \"0.14.0\"\n", root: "[tools]\nruby = \"4.0.10\"\n")
-    ruby = { ruby: [ { version: "4.0.10", installed: true } ] }
+    write_mise_configs(project: "[tools]\nuv = \"0.14.0\"\n", root: "[tools]\nruby = \"4.1.0\"\n")
+    ruby = { ruby: [ { version: "4.1.0", installed: true } ] }
     Cmd.expects(:ssh).with("mise list --json").returns(JSON.generate(ruby))
     assert DependenciesPatch.needed?
 
