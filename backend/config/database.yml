@@ -4,7 +4,7 @@ default: &default
   pool: <%= Settings.rails_max_threads || 5 %>
 development:
   <<: *default
-  database: <%= Settings.all.fetch(:database) %>_development
+  database: <%= Settings.development_database %>
 test:
   <<: *default
   database: <%= Settings.test_database %>

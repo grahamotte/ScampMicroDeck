@@ -3,8 +3,11 @@ class AppSchema < GraphQL::Schema
   mutation Types::MutationType
 
   use GraphQL::Dataloader
+  use GraphQL::Schema::Timeout, max_seconds: 30
 
   max_depth 15
+  max_complexity 500
+  complexity_cost_calculation_mode :future
 
   rescue_from(ActiveRecord::RecordNotFound) do |error|
     raise GraphQL::ExecutionError.new("#{error.model || "record"} not found", extensions: { code: "NOT_FOUND" })

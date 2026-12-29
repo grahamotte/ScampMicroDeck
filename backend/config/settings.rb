@@ -8,20 +8,23 @@ class Settings
     def rails_max_threads = all[:railsMaxThreads]
     def api_token_prefix = all[:apiTokenPrefix].presence || all.fetch(:database)
 
-    def test_database(checkout = root)
-      name = "#{all.fetch(:database)}_test"
-      return name unless File.file?(File.join(checkout, ".git"))
+    def test_database(checkout = root) = checkout_database("test", checkout)
+    def development_database(checkout = root) = checkout_database("development", checkout)
+    def main_development_database = "#{all.fetch(:database)}_development"
+    def partial_database(name) = "#{name}_copy"
 
-      "#{name}_#{File.basename(checkout).downcase.gsub(/[^a-z0-9]+/, "_")}"[0, 56]
-    end
+    def stale_databases(databases, checkouts)
+      tests = checkouts.map { |x| test_database(x) }
+      developments = checkouts.map { |x| development_database(x) }
+      current = developments + developments.map { |x| partial_database(x) }
 
-    def stale_test_databases(databases, checkouts)
-      current = checkouts.map { |x| test_database(x) }
-      prefix = "#{all.fetch(:database)}_test_"
-
-      databases
-        .select { |x| x.start_with?(prefix) }
-        .reject { |x| current.any? { |y| x.match?(/\A#{Regexp.escape(y)}(_\d+)?\z/) } }
+      databases.select do |x|
+        if x.start_with?("#{all.fetch(:database)}_test_")
+          tests.none? { |y| x.match?(/\A#{Regexp.escape(y)}(_\d+)?\z/) }
+        elsif x.start_with?("#{main_development_database}_")
+          current.exclude?(x)
+        end
+      end
     end
 
     def local_domain
@@ -51,6 +54,13 @@ class Settings
     end
 
     private
+
+    def checkout_database(environment, checkout)
+      name = "#{all.fetch(:database)}_#{environment}"
+      return name unless File.file?(File.join(checkout, ".git"))
+
+      "#{name}_#{File.basename(checkout).downcase.gsub(/[^a-z0-9]+/, "_")}"[0, 56]
+    end
 
     def host(name, domain)
       subdomain = all.fetch(:subdomains).find { |x| x.fetch(:name) == name }

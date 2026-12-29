@@ -74,7 +74,44 @@ class SettingsTest < ActiveSupport::TestCase
     end
   end
 
-  def test_stale_test_databases
+  def test_development_database_for_main_checkout
+    configure
+
+    Dir.mktmpdir do |dir|
+      Dir.mkdir(File.join(dir, ".git"))
+
+      assert_equal "sample_development", Settings.development_database(dir)
+      assert_equal "sample_development", Settings.main_development_database
+    end
+  end
+
+  def test_development_database_for_worktree
+    configure
+
+    Dir.mktmpdir do |dir|
+      checkout = File.join(dir, "moto-175")
+      Dir.mkdir(checkout)
+      File.write(File.join(checkout, ".git"), "gitdir: /tmp/x")
+
+      assert_equal "sample_development_moto_175", Settings.development_database(checkout)
+    end
+  end
+
+  def test_partial_database_fits_postgres_name_limit
+    configure
+
+    Dir.mktmpdir do |dir|
+      checkout = File.join(dir, "a" * 80)
+      Dir.mkdir(checkout)
+      File.write(File.join(checkout, ".git"), "gitdir: /tmp/x")
+      name = Settings.partial_database(Settings.development_database(checkout))
+
+      assert_equal "sample_development_#{"a" * 37}_copy", name
+      assert_operator name.length, :<=, 63
+    end
+  end
+
+  def test_stale_databases
     configure
 
     Dir.mktmpdir do |dir|
@@ -84,23 +121,29 @@ class SettingsTest < ActiveSupport::TestCase
       Dir.mkdir(File.join(main, ".git"))
       Dir.mkdir(live)
       File.write(File.join(live, ".git"), "gitdir: /tmp/x")
-      databases = [
+      stale = [
+        "sample_test_sample_live",
+        "sample_test_sample_gone",
+        "sample_test_sample_gone_1",
+        "sample_development_sample_live",
+        "sample_development_sample_gone",
+        "sample_development_sample_gone_copy",
+      ]
+      current = [
         "postgres",
         "sample_development",
+        "sample_development_sample_live_1",
+        "sample_development_sample_live_1_copy",
+        "sample_production",
         "sample_test",
         "sample_test_0",
         "sample_test_sample_live_1",
         "sample_test_sample_live_1_2",
-        "sample_test_sample_live",
-        "sample_test_sample_gone",
-        "sample_test_sample_gone_1",
         "other_test_sample_gone",
+        "other_development_sample_gone",
       ]
 
-      assert_equal(
-        [ "sample_test_sample_live", "sample_test_sample_gone", "sample_test_sample_gone_1" ],
-        Settings.stale_test_databases(databases, [ main, live ]),
-      )
+      assert_equal stale, Settings.stale_databases(current + stale, [ main, live ])
     end
   end
 
